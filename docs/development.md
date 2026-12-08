@@ -9,28 +9,23 @@ the [Evaluation Server Project](https://github.com/featbit/featbit/tree/main/mod
 
 If you need to build and reference this package locally, follow these steps:
 
-1. Change your directory to the evaluation server source folder:
-   ```bash
-   cd featbit/modules/evaluation-server/src
+1. From the FeatBit repository root, pack Domain, Infrastructure, and Streaming with the same local prerelease version. Replace `<local-prerelease-version>` below and increment the suffix when rebuilding so NuGet picks up the new package.
+   ```powershell
+   Set-Location modules/evaluation-server
+   $packageVersion = '<local-prerelease-version>'
+   $localNuGet = 'D:\Local Nuget'
+   foreach ($project in 'Domain', 'Infrastructure', 'Streaming') {
+       dotnet pack "src/$project/$project.csproj" -c Release "-p:PackageVersion=$packageVersion" -o $localNuGet
+       if ($LASTEXITCODE -ne 0) { throw "Packing $project failed" }
+   }
    ```
 
-2. Open the `Directory.Build.props` file and modify the `PackageVersion` value to a new version, such as `2.3.1-local`.
-
-3. Pack the project into a local NuGet repository:
-   ```bash
-   cd featbit/modules/evaluation-server
-   # use "D:\Local Nuget" for example
-   dotnet pack -c Release -o "D:\Local Nuget"
+2. Add the local NuGet source if it is not already configured:
+   ```powershell
+   dotnet nuget add source "D:\Local Nuget" --name LocalNuget
    ```
 
-4. Add the local NuGet source to your project:
-   ```bash
-   # use "D:\Local Nuget" for example
-   dotnet nuget add source "D:\Local Nuget"
-   ```
-
-Once you have completed these steps, you can update the `FeatBit.EvaluationServer.Streaming` package version in the
-FeatBit Agent project to use the locally built package.
+3. In the Agent checkout, temporarily set the `FeatBit.EvaluationServer.Streaming` reference in `src/Api/Api.csproj` to the same prerelease version, then restore and run the Agent.
 
 ## Multi-platform builds
 
